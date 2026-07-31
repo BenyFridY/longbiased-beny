@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 420" width="1600" height="420" role="img" aria-label="longbiased — alocacao semanal BTC/CDI via machine learning">
+  <defs>
+    <clipPath id="card"><rect x="0" y="0" width="1600" height="420" rx="18"/></clipPath>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F7931A" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#F7931A" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#card)">
+    <rect x="0" y="0" width="1600" height="420" fill="#0B1120"/>
+    <!-- curva real da estrategia (signal_history, log-acumulado, suavizada) — decorativa -->
+    <path d="M-10,395.0 L13,391.5 L37,389.0 L60,388.1 L84,387.8 L107,387.2 L131,386.8 L154,386.0 L178,384.8 L201,383.8 L225,383.3 L248,382.7 L272,382.0 L295,381.5 L319,381.0 L342,380.3 L366,379.1 L389,377.1 L413,372.8 L436,369.3 L460,367.6 L483,366.8 L507,366.1 L530,365.9 L553,365.8 L577,365.7 L600,364.9 L624,362.4 L647,356.1 L671,347.3 L694,342.5 L718,336.3 L741,323.7 L765,313.2 L788,305.8 L812,304.6 L835,304.1 L859,303.8 L882,302.9 L906,301.2 L929,299.8 L953,298.0 L976,296.0 L1000,294.8 L1023,290.5 L1047,286.0 L1070,283.3 L1093,282.0 L1117,280.0 L1140,277.5 L1164,275.6 L1187,274.9 L1211,273.3 L1234,271.9 L1258,268.2 L1281,264.2 L1305,262.1 L1328,261.2 L1352,259.9 L1375,258.3 L1399,256.9 L1422,255.5 L1446,254.6 L1469,253.4 L1493,251.2 L1516,248.3 L1540,246.1 L1563,245.0 L1587,245.8 L1610,245.5 L1610,420 L-10,420 Z" fill="url(#fade)"/>
+    <path d="M-10,395.0 L13,391.5 L37,389.0 L60,388.1 L84,387.8 L107,387.2 L131,386.8 L154,386.0 L178,384.8 L201,383.8 L225,383.3 L248,382.7 L272,382.0 L295,381.5 L319,381.0 L342,380.3 L366,379.1 L389,377.1 L413,372.8 L436,369.3 L460,367.6 L483,366.8 L507,366.1 L530,365.9 L553,365.8 L577,365.7 L600,364.9 L624,362.4 L647,356.1 L671,347.3 L694,342.5 L718,336.3 L741,323.7 L765,313.2 L788,305.8 L812,304.6 L835,304.1 L859,303.8 L882,302.9 L906,301.2 L929,299.8 L953,298.0 L976,296.0 L1000,294.8 L1023,290.5 L1047,286.0 L1070,283.3 L1093,282.0 L1117,280.0 L1140,277.5 L1164,275.6 L1187,274.9 L1211,273.3 L1234,271.9 L1258,268.2 L1281,264.2 L1305,262.1 L1328,261.2 L1352,259.9 L1375,258.3 L1399,256.9 L1422,255.5 L1446,254.6 L1469,253.4 L1493,251.2 L1516,248.3 L1540,246.1 L1563,245.0 L1587,245.8 L1610,245.5" fill="none" stroke="#F7931A" stroke-opacity="0.55" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="1563" cy="245" r="5" fill="#F7931A"/>
+    <!-- wordmark -->
+    <text x="800" y="190" text-anchor="middle"
+          font-family="'Segoe UI', -apple-system, 'Helvetica Neue', Arial, sans-serif"
+          font-size="88" font-weight="800" letter-spacing="-1">
+      <tspan fill="#E9EEF5">long</tspan><tspan fill="#F7931A">biased</tspan>
+    </text>
+    <text x="800" y="243" text-anchor="middle"
+          font-family="'Segoe UI', -apple-system, 'Helvetica Neue', Arial, sans-serif"
+          font-size="20" font-weight="500" letter-spacing="3" fill="#8A97AA">ALOCACAO SEMANAL BTC / CDI &#183; MACHINE LEARNING &#183; NO-SHORT &#183; SORTINO-DRIVEN</text>
+  </g>
+</svg>

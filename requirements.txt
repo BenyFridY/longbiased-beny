@@ -1,0 +1,70 @@
+# ============================================================================
+# Long-Biased BTC/CDI - Dependencies
+# Project: Long Bias Cripto - FIM com Sinais IA (RL/ML/DL)
+# Updated: 2026-08-20
+# ============================================================================
+
+# ===== CORE DATA & COMPUTATION =====
+pandas==2.3.3                      # PINNED (reproducibility) — affects backtest numbers
+numpy==2.4.3                       # PINNED (reproducibility) — RandomState bootstrap + XGBoost determinism
+scipy==1.17.1                      # PINNED (reproducibility)
+statsmodels==0.14.6                # PINNED (reproducibility) — adfuller/kpss feed regime features
+
+# ===== MACHINE LEARNING - CORE =====
+scikit-learn==1.8.0                # PINNED (reproducibility) — feature selection + determinism
+xgboost==3.2.0                     # PINNED — XGBoost training is non-deterministic
+                                   # across CPU architectures and minor versions.
+                                   # Official backtest numbers (BRL: CAGR +50.5%,
+                                   # Sortino_d 3.84) are validated on this version
+                                   # + Intel Ultra 9.
+
+# ===== MARKET DATA APIs =====
+yfinance>=0.2.28                   # Yahoo Finance (SP500, Gold, DXY, etc.) - FREE
+fredapi>=0.5.1                     # Federal Reserve data (yields, M2, etc.) - FREE
+requests>=2.31.0                   # HTTP requests for APIs
+pytrends>=4.9.0                    # Google Trends API wrapper - FREE
+python-dotenv>=1.0                 # Loads .env (FRED_API_KEY) — without it the
+                                   # fetch silently skips FRED and m2_yoy_growth
+                                   # degrades to ffill/0.0
+
+# ===== VISUALIZATION / DASHBOARD =====
+matplotlib>=3.7.0                  # Plotting
+plotly>=5.19.0                     # Interactive plots (>=5.19: marker.cornerradius
+                                   # used by dashboard.py)
+streamlit>=1.50.0                  # Dashboard local (scripts/production/dashboard.py)
+
+# ===== TESTING =====
+pytest>=7.4.0                      # Testing framework
+pytest-cov>=4.1.0                  # Test coverage
+
+# ===== CODE QUALITY =====
+black>=23.7.0                      # Code formatting
+flake8>=6.0.0                      # Linting
+mypy>=1.5.0                        # Type checking
+
+# ===== OPTIONAL =====
+# shap>=0.44                       # archive/experiments/shap_explainability.py
+#                                  # (docs/EXPLAINABILITY.md)
+# Boruta>=0.3                      # Boruta feature selection (research phase)
+# glassnode / coinmetrics          # On-chain APIs (require keys; not used by the
+#                                  # live pipeline — bitcoin-data.com is free)
+
+# Note: BigQuery/Messari fetch uses the `bq` CLI via subprocess (gcloud SDK),
+# not the google-cloud-bigquery Python client — no GCP Python deps required.
+
+# ============================================================================
+# INSTALLATION
+# ============================================================================
+#
+#   pip install -r requirements.txt
+#   cp .env.example .env   # then fill FRED_API_KEY (free:
+#                          # https://fred.stlouisfed.org/docs/api/api_key.html)
+#
+# ============================================================================
+# REMOVED DEPENDENCIES (never imported by any tracked module)
+# ============================================================================
+# google-cloud-bigquery, google-auth, google-auth-oauthlib, google-auth-httplib2
+#   (BigQuery access goes through the `bq` CLI), pyarrow, PyYAML, lxml, html5lib,
+#   seaborn, tqdm, urllib3 + python-dateutil (transitive via requests/pandas),
+#   structlog, cerberus.
+# ============================================================================
