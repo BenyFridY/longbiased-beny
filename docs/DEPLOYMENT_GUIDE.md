@@ -1,7 +1,7 @@
 # Deployment Guide — BTC/CDI Signal Pipeline
 
 Project `longbiased-beny`
-**Audience:** whoever will put the pipeline into operation (production / paper trade).
+**Audience:** whoever will put the pipeline into operation (production / live trading).
 **Goal:** enable a third party to deploy and operate the pipeline **from scratch,
 without team support**.
 
@@ -16,7 +16,8 @@ configuring credentials, doing the first dataset/model build, validating, and
 **scheduling the daily run**. The generated signal is consumed by an operator
 (see [`USER_GUIDE.md`](./USER_GUIDE.md)).
 
-**Current state:** paper trade until Q3/2026. Deployment = one machine (workstation
+**Current state:** live, trading the author's own capital (paper trade concluded
+Aug/2026). Deployment = one machine (workstation
 or VM) running the pipeline via the OS scheduler. Production hardening
 (containerization, CI/CD, API) is a conditional roadmap — see sec 9.
 

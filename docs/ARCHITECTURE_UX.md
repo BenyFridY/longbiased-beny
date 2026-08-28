@@ -3,8 +3,9 @@
 **Part of graded deliverable #1 (Product Development Artifacts, 35%).**
 Covers the **architecture**, **UX** and **acceptance criteria** components required by
 the rubric, and **documents** (without building) the approach to **deployment (#6)**
-and **integration (#7)** — project decision: in this paper trade phase, those two
-deliverables are **documented, not implemented**.
+and **integration (#7)** — project decision: in this single-operator phase (now
+live with the author's own capital), those two deliverables are **documented,
+not implemented**.
 
 > Model spec:
 > [`MODEL_FINAL.md`](./MODEL_FINAL.md). Operations: [`DEPLOYMENT_GUIDE.md`](./DEPLOYMENT_GUIDE.md).
@@ -68,7 +69,7 @@ signal. Components (all in `scripts/production/`, orchestrated by
 
 ## 2. Deployment (#6) and Integration (#7) — documented
 
-> **Project decision:** in the paper trade phase, deployment and integration are
+> **Project decision:** in the current single-operator phase, deployment and integration are
 > **documented, not built**. There is no containerization, CI/CD or API — by
 > deliberate choice (infra cost is only justified after the capital gate).
 
@@ -115,7 +116,7 @@ with OpenAPI to serve the signal to internal systems.
 The product **has no graphical interface** — it is an **operational tool** for the
 quant desk. The "UX" is the experience of **command line + structured text
 output + CSV file**. This fits the audience (technical operator) and the
-stage (internal paper trade); a dashboard is a roadmap item, not a requirement.
+stage (internal, single operator); a dashboard is a roadmap item, not a requirement.
 
 ### 3.2 Persona and journey
 

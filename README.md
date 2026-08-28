@@ -7,7 +7,7 @@
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
 ![XGBoost](https://img.shields.io/badge/XGBoost-3.2.0_(pinned)-EB5424)
 ![Streamlit](https://img.shields.io/badge/Dashboard-Streamlit-FF4B4B?logo=streamlit&logoColor=white)
-![Status](https://img.shields.io/badge/Status-paper_trading-blue)
+![Status](https://img.shields.io/badge/Status-live_(own_capital)-brightgreen)
 
 An ML system that decides **weekly** how much to allocate to Bitcoin vs fixed
 income (CDI, Brazil's interbank rate benchmark), under a **long-biased no-short**
@@ -16,8 +16,8 @@ XGBoost ensembles (160 regressors + 160 classifiers, 32 features), market regime
 via SMA50/200, and an allocation between 0% and 100% scaled by classifier
 confidence.
 
-> **Disclaimer**: quantitative research project in its paper-trading phase.
-> Nothing here is investment advice. Backtest numbers come with the usual
+> **Disclaimer**: quantitative research project, now running **live with real
+> money — the author's own capital**. Nothing here is investment advice. Backtest numbers come with the usual
 > caveats — and the [Known risks](#known-risks-not-eliminated) section lists
 > exactly where this can break.
 

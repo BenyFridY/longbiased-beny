@@ -1,6 +1,7 @@
 # Final Model — updated 2026-06-09 (M1, official reporting in BRL)
 
-**Status**: In production (paper trade) with config **M1** = H1 + **sigmoid=5** +
+**Status**: In production — **LIVE with real capital (the author's own)** since
+Aug/2026 — with config **M1** = H1 + **sigmoid=5** +
 **no acc-derisk** + emergency executed **post-close daily**. Changes validated
 on 10 seeds (section 9, 2026-06-09 entry); kill switch and PSI remain;
 acc/conf become informational. **Official reporting currency: consistent BRL**
@@ -284,7 +285,7 @@ the expected range, but concentrated in 3 rebals (top 3 = 100% of the return).
 **Deploy APPROVED for live**, with the following recommendations:
 
 ### Pre-deploy (by 2026-04-25)
-1. [ ] Paper trade for 3-6 months before committing significant capital
+1. [x] Paper trade for 3-6 months before committing significant capital — done; live with the author's own capital since Aug/2026
 2. [ ] Set up cron: `python scripts/production/run_daily.py` daily
 3. [ ] Define an email alert if the kill switch triggers
 

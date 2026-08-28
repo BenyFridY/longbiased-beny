@@ -142,7 +142,7 @@ Each rebalance signal is recorded in
 `scripts/production/data/signal_history.csv` (date, regime, prediction, P(up),
 allocation, effective K, action). This file **feeds the drawdown and rolling
 accuracy calculations** — do not delete it or edit it by hand. It is also the
-paper trade evidence base for the capital decision gate.
+track record evidence base (paper trade phase, and live trading since Aug/2026).
 
 ---
 

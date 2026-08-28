@@ -11,8 +11,8 @@ Dynamic BTC/CDI allocation system using an XGBoost ensemble (160+160 bags).
 The model predicts the BTC return 3 days ahead; allocation is derived from prediction +
 regime detection (SMA50/200) + confidence scaling. Weekly rebalance (Friday) +
 emergency when \|daily_ret\| > 8%. Universe: BTC spot (long only),
-CDI (Brazil's interbank rate, the local risk-free benchmark) as risk-free. **FINAL MODEL CLOSED 2026-04-29 — ready for paper trade.
-Current config: M1/M2 (2026-06-09).**
+CDI (Brazil's interbank rate, the local risk-free benchmark) as risk-free. **FINAL MODEL CLOSED 2026-04-29.
+Current config: M1/M2 (2026-06-09) — LIVE with the author's own capital (as of Aug/2026).**
 
 ---
 
@@ -192,7 +192,7 @@ See [`MODEL_FINAL.md`](./MODEL_FINAL.md) for details.
 - Deploy: M1 (H1 + sigmoid 5 + 160 bags + risk controls), since 2026-06-09
 - Next rebal: Fridays (weekly) + emergency (>8%)
 - Next retrain: 2027-01-01 (semi-annual)
-- Status: PAPER TRADE phase until Q3/2026
+- Status: LIVE — trading the author's own capital (paper trade phase concluded Aug/2026)
 
 ## CRITICAL reproducibility note
 
