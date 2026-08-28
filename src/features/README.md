@@ -1,38 +1,39 @@
-# `src/features/` — Feature Engineering reutilizavel
+# `src/features/` — Reusable Feature Engineering
 
-Modulos de engenharia de features **reutilizaveis**, separados do pipeline de
-producao (`scripts/production/`). Calculam indicadores de regime de mercado e a
-taxa livre de risco (CDI), consumidos na construcao do dataset de treino/serving.
+**Reusable** feature engineering modules, kept separate from the production
+pipeline (`scripts/production/`). They compute market regime indicators and the
+risk-free rate (CDI, Brazil's interbank rate / local risk-free benchmark),
+consumed when building the train/serving dataset.
 
-## Estrutura
+## Structure
 
 ```
 src/features/
 +-- macro/
-|   +-- cdi_rates.py        # CDI/Selic diario (BCB) — taxa livre de risco
+|   +-- cdi_rates.py        # Daily CDI/Selic (BCB) — risk-free rate
 +-- regime/
-    +-- hurst_features.py          # Hurst exponent (tendencia vs mean-reversion)
-    +-- mean_reversion_features.py # half-life, ADF/KPSS (reversao a media)
-    +-- regime_change_features.py  # CUSUM / mudanca estrutural de regime
-    +-- trend_features.py          # forca e direcao de tendencia
+    +-- hurst_features.py          # Hurst exponent (trend vs mean-reversion)
+    +-- mean_reversion_features.py # half-life, ADF/KPSS (mean reversion)
+    +-- regime_change_features.py  # CUSUM / structural regime change
+    +-- trend_features.py          # trend strength and direction
 ```
 
-## Modulos
+## Modules
 
-| Modulo | Proposito |
+| Module | Purpose |
 |---|---|
-| `macro/cdi_rates.py` | Taxa CDI diaria via **BCB SGS API** (serie 12), com **fallback COPOM** offline. `build_rf_daily(dates)` — dias uteis acumulam, fins de semana/feriados = 0; composicao `(1+anual)^(1/252)-1` |
-| `regime/hurst_features.py` | **Hurst exponent** (R/S analysis) sobre log-returns: H > 0.5 = tendencia, H < 0.5 = mean reverting |
-| `regime/mean_reversion_features.py` | **Half-life** de reversao + testes de estacionariedade (ADF/KPSS) — quando migrar de cripto para renda fixa |
-| `regime/regime_change_features.py` | **CUSUM** e deteccao de mudanca estrutural — timing de entrada/saida |
-| `regime/trend_features.py` | Tendencia linear e forca de tendencia — quando aumentar exposicao a cripto |
+| `macro/cdi_rates.py` | Daily CDI rate via the **BCB SGS API** (series 12), with an offline **COPOM fallback**. `build_rf_daily(dates)` — business days accrue, weekends/holidays = 0; compounding `(1+annual)^(1/252)-1` |
+| `regime/hurst_features.py` | **Hurst exponent** (R/S analysis) over log-returns: H > 0.5 = trending, H < 0.5 = mean reverting |
+| `regime/mean_reversion_features.py` | Reversion **half-life** + stationarity tests (ADF/KPSS) — when to rotate from crypto into fixed income |
+| `regime/regime_change_features.py` | **CUSUM** and structural change detection — entry/exit timing |
+| `regime/trend_features.py` | Linear trend and trend strength — when to increase crypto exposure |
 
-## Convencoes
+## Conventions
 
-- Cada arquivo expoe uma classe (`HurstFeatures`, `MeanReversionFeatures`,
-  `RegimeChangeFeatures`, `TrendFeatures`) com `feature_names`.
-- Sem look-ahead: features sao backward-looking (garantido por
+- Each file exposes a class (`HurstFeatures`, `MeanReversionFeatures`,
+  `RegimeChangeFeatures`, `TrendFeatures`) with `feature_names`.
+- No look-ahead: features are backward-looking (guaranteed by
   [`tests/test_lookahead.py`](../../tests/README.md)).
 
-> Nota: o CUSUM em producao usa **retornos simples** (paridade com a base de treino).
-> Ver `docs/MODEL_FINAL.md` sec 9 (fix de skew train/serve).
+> Note: the production CUSUM uses **simple returns** (parity with the training base).
+> See `docs/MODEL_FINAL.md` sec 9 (train/serve skew fix).

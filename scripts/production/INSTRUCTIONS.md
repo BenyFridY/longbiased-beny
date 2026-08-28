@@ -1,78 +1,79 @@
-# Pipeline de Producao — Manual de Operacao
+# Production Pipeline — Operations Manual
 
-## Modelo Atual: E1 D7 + H1 (no-short, com risk controls)
+## Current Model: E1 D7 + H1 (no-short, with risk controls)
 
-Este pipeline gera diariamente o sinal de alocacao BTC/CDI usando o modelo
-**E1 D7 (32 features) + H1 K-config + risk controls**, config atual **M1/M2
-desde 2026-06-09** (sigmoid 15 -> 5, acc-derisk desabilitado, emergencia
-pos-close). H1 em producao desde 2026-04-22 (apos auditoria de overfit que
-motivou H2 -> H1).
+This pipeline generates the daily BTC/CDI allocation signal (CDI: Brazil's
+interbank rate, the local risk-free benchmark) using the **E1 D7 (32 features)
++ H1 K-config + risk controls** model, current config **M1/M2 since
+2026-06-09** (sigmoid 15 -> 5, acc-derisk disabled, emergency post-close). H1
+in production since 2026-04-22 (after the overfit audit that motivated
+H2 -> H1).
 
-**Configuracao (em `config.py`):**
-- 32 features (29 V29 originais + 3 V36 on-chain: reserveRisk, funding_rate_ma7, puellMultiple)
-- K_REGIME = **{BULL: 60, MILD: 30, BEAR: 15}**  *(H1, antes era H2 100/50/20)*
+**Configuration (in `config.py`):**
+- 32 features (29 original V29 + 3 V36 on-chain: reserveRisk, funding_rate_ma7, puellMultiple)
+- K_REGIME = **{BULL: 60, MILD: 30, BEAR: 15}**  *(H1, previously H2 100/50/20)*
 - Floor = 0 (no-short, long-biased mandate)
-- Sigmoid confidence scale = **5** (15 -> 5 em 2026-06-09, M1)
-- Horizon = 3 dias
-- Bags = **160 por ensemble** (160 reg + 160 cls = **320 modelos**) — atualizado 2026-04-29 (era 80, i.e. 80+80=160)
-- Rebalance = sexta-feira (ou emergencia se |daily_ret| > 8%)
-- Retrain = semi-anual (Jan + Jul)
+- Sigmoid confidence scale = **5** (15 -> 5 on 2026-06-09, M1)
+- Horizon = 3 days
+- Bags = **160 per ensemble** (160 reg + 160 cls = **320 models**) — updated 2026-04-29 (was 80, i.e. 80+80=160)
+- Rebalance = Friday (or emergency if |daily_ret| > 8%)
+- Retrain = semi-annual (Jan + Jul)
 
-**Risk controls** (em `risk_management.py`, aplicados automaticamente em
+**Risk controls** (in `risk_management.py`, applied automatically in
 `generate_signal.py`):
 
-| Controle | Regra | Acao |
+| Control | Rule | Action |
 |----------|-------|------|
-| Kill switch | DD acumulado <= -12% | Cap alloc em 15% |
-| Acc de-risk | Rolling 12w acc < 48% **E** conf média 12w > 80% | **DESABILITADO 2026-06-09 (M2)** — acc/conf so informacionais (log, sem ajuste) |
-| PSI monitor | PSI > 3.0 em 3+ features | Warn (sem auto-adjust) |
+| Kill switch | Cumulative DD <= -12% | Cap alloc at 15% |
+| Acc de-risk | Rolling 12w acc < 48% **AND** 12w avg conf > 80% | **DISABLED 2026-06-09 (M2)** — acc/conf informational only (log, no adjustment) |
+| PSI monitor | PSI > 3.0 on 3+ features | Warn (no auto-adjust) |
 
-**Metricas OFICIAIS em BRL** (M1, 10-seed, XGBoost 3.2.0, BAGS=160, BCB CDI, janela OOS 2022-01-07 -> 2026-04-17, gross — 4 bps ~ -0.6pp CAGR):
+**OFFICIAL metrics in BRL** (M1, 10-seed, XGBoost 3.2.0, BAGS=160, BCB CDI, OOS window 2022-01-07 -> 2026-04-17, gross — 4 bps ~ -0.6pp CAGR):
 - CAGR: **+50.5% ± 0.4%**
 - Sortino daily: **3.84 ± 0.05**
 - Sharpe excess (daily): **2.35 ± 0.01**
 - Max DD daily: **-5.34% ± 0.30%**
 
-*(Os numeros antigos 57.3% / 3.53 / 2.47 / -7.14% eram a referencia historica
-hibrida BTC USD + CDI BRL da config pre-M1 — sigmoid=15 + acc-derisk.)*
+*(The old numbers 57.3% / 3.53 / 2.47 / -7.14% were the hybrid BTC USD + CDI BRL
+historical reference of the pre-M1 config — sigmoid=15 + acc-derisk.)*
 
-**Live realista (apos deflation 38 trials):** CAGR 20-35% (BRL), Sortino 1.5-2.5,
-DD daily -15 a -25%.
+**Realistic live (after 38-trial deflation):** CAGR 20-35% (BRL), Sortino 1.5-2.5,
+DD daily -15 to -25%.
 
-**2026 YTD live OOS (105 dias, 17 rebals)**: Estrategia **+19.67%** vs BTC
-**-14.36%** vs CDI **+4.09%** — modelo treinado em Jan/2026, strict OOS.
+**2026 YTD live OOS (105 days, 17 rebals)**: Strategy **+19.67%** vs BTC
+**-14.36%** vs CDI **+4.09%** — model trained in Jan/2026, strict OOS.
 
-Spec completa: [`../../docs/MODEL_FINAL.md`](../../docs/MODEL_FINAL.md).
-Auditoria de overfit: [`../../docs/OVERFIT_TESTS_2026-04-22.md`](../../docs/OVERFIT_TESTS_2026-04-22.md).
+Full spec: [`../../docs/MODEL_FINAL.md`](../../docs/MODEL_FINAL.md).
+Overfit audit: [`../../docs/OVERFIT_TESTS_2026-04-22.md`](../../docs/OVERFIT_TESTS_2026-04-22.md).
 
 ---
 
-## Fluxo Diario
+## Daily Flow
 
-**Todo dia apos 00:00 UTC** (quando os candles diarios fecham):
+**Every day after 00:00 UTC** (when the daily candles close):
 
 ```bash
 python scripts/production/run_daily.py
 ```
 
-Executa automaticamente:
-1. `fetch_raw_data.py` — busca dados de **12+ fontes** (incremental)
-2. `bootstrap_from_original.py` — hybrid: enhanced base + build_features para dias novos
-3. `generate_signal.py` — gera alocacao do dia + aplica risk controls
+Runs automatically:
+1. `fetch_raw_data.py` — fetches data from **12+ sources** (incremental)
+2. `bootstrap_from_original.py` — hybrid: enhanced base + build_features for new days
+3. `generate_signal.py` — generates the day's allocation + applies risk controls
 
-Tempo: ~2-3 minutos.
+Time: ~2-3 minutes.
 
-### Opcoes:
+### Options:
 
 ```bash
 python scripts/production/run_daily.py              # normal
-python scripts/production/run_daily.py --retrain    # forca retrain do modelo
-python scripts/production/run_daily.py --full       # rebuild completo dos dados
+python scripts/production/run_daily.py --retrain    # force model retrain
+python scripts/production/run_daily.py --full       # full data rebuild
 ```
 
 ---
 
-## O Que o Sinal Mostra
+## What the Signal Shows
 
 ```
 =================================================================
@@ -98,9 +99,9 @@ python scripts/production/run_daily.py --full       # rebuild completo dos dados
 =================================================================
 ```
 
-Quando algum risk control dispara (ou uma condicao informacional bate),
-aparece um bloco extra. Exemplo com o kill switch (unico controle que ainda
-ajusta alocacao):
+When a risk control fires (or an informational condition is met), an extra
+block appears. Example with the kill switch (the only control that still
+adjusts the allocation):
 
 ```
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -111,8 +112,8 @@ ajusta alocacao):
   Adjusted alloc: +15.0%
 ```
 
-O acc de-risk foi **DESABILITADO em 2026-06-09 (M2)**. Quando as condicoes
-batem, o sistema apenas loga — a alocacao NAO muda:
+The acc de-risk was **DISABLED on 2026-06-09 (M2)**. When its conditions are
+met, the system only logs — the allocation does NOT change:
 
 ```
   >> ACC INFO: acc 45.2% < 48% AND avg conf 84% > 80% — derisk rule conditions met but rule is DISABLED (M2, 2026-06-09). Alloc NOT adjusted.
@@ -120,89 +121,89 @@ batem, o sistema apenas loga — a alocacao NAO muda:
 
 ---
 
-## Quando Rebalancear
+## When to Rebalance
 
-1. **Sexta-feira** — rebalance semanal programado
-2. **Emergency** — quando |retorno diario do BTC| > 8% (**close-to-close**)
+1. **Friday** — scheduled weekly rebalance
+2. **Emergency** — when |BTC daily return| > 8% (**close-to-close**)
 
-**Convencao da emergencia (2026-06-09, EMERGENCY OPS em config.py):** a
-emergencia eh detectada E executada **logo apos o fechamento do candle diario
-(00:00 UTC)** — NUNCA intraday no momento do cruzamento do threshold. A
-convencao intraday custa -5.0pp CAGR / -0.45 Sortino_d.
+**Emergency convention (2026-06-09, EMERGENCY OPS in config.py):** the
+emergency is detected AND executed **right after the daily candle close
+(00:00 UTC)** — NEVER intraday at the moment the threshold is crossed. The
+intraday convention costs -5.0pp CAGR / -0.45 Sortino_d.
 
-Nos outros dias: HOLD (manter ultima sexta).
+On all other days: HOLD (keep last Friday's allocation).
 
-**Executar o rebalance (comprar/vender) eh manual**. O pipeline so gera o sinal.
+**Executing the rebalance (buying/selling) is manual**. The pipeline only generates the signal.
 
 ---
 
-## Quando Retreinar
+## When to Retrain
 
-Automaticamente **semi-anual** (Janeiro e Julho). Forcar:
+Automatically **semi-annual** (January and July). To force:
 ```bash
 python scripts/production/run_daily.py --retrain
 ```
 
-**Importante**: nao retreinar fora do schedule semi-anual sem motivo —
-quebra a comparabilidade com walk-forward backtest.
+**Important**: do not retrain off the semi-annual schedule without reason —
+it breaks comparability with the walk-forward backtest.
 
 ---
 
-## Arquitetura do Dataset
+## Dataset Architecture
 
-O `dataset_production.csv` eh construido em 2 camadas:
+`dataset_production.csv` is built in 2 layers:
 
-1. **Base historica** (2019-01-01 a 2026-03-03): `outputs/feature_selection/dataset_enhanced.csv`
-   - Dataset original validado (267 features, 2619 dias)
-   - As features V29 (29) sao extraidas daqui
-   - **Nunca modificado** — ground truth
+1. **Historical base** (2019-01-01 to 2026-03-03): `outputs/feature_selection/dataset_enhanced.csv`
+   - Original validated dataset (267 features, 2619 days)
+   - The V29 features (29) are extracted from here
+   - **Never modified** — ground truth
 
-2. **Dias novos** (pos 2026-03-03): calculados por `build_features.py` a partir de `raw_data.csv`
-   - Features alinhadas com o pipeline original
+2. **New days** (post 2026-03-03): computed by `build_features.py` from `raw_data.csv`
+   - Features aligned with the original pipeline
 
 3. **V36 NEW features** (reserveRisk, funding_rate_ma7, puellMultiple):
-   - Backfilled no historico inteiro via `build_features.py`
-   - **Median-fill pre-2022-04-19** (data start), entao predicoes pre-2022 usam fill, nao real
+   - Backfilled across the entire history via `build_features.py`
+   - **Median-fill pre-2022-04-19** (data start), so pre-2022 predictions use fill, not real data
 
-`bootstrap_from_original.py` combina as 3 camadas.
+`bootstrap_from_original.py` combines the 3 layers.
 
 ---
 
-## Arquivos na Pasta
+## Files in This Folder
 
 ```
 scripts/production/
-+-- run_daily.py                  # Entry point unico
-+-- config.py                     # Parametros + 32 features (K=H1)
-+-- fetch_raw_data.py             # Busca dados de 12+ fontes
-+-- bootstrap_from_original.py    # Builder do dataset hybrid
-+-- build_features.py             # Calcula 32 features
-+-- generate_signal.py            # Gera sinal diario + chama risk controls
-+-- backfill_signal.py            # Backfill/catch-up de sextas perdidas (modo AUTO)
-+-- risk_management.py            # Kill switch + PSI monitor (acc derisk OFF, informacional)
-+-- dashboard.py                  # Dashboard Streamlit (CDI benchmark, risco diario)
-+-- training.py                   # Helpers de treino
-+-- walkforward_backtest.py       # Walk-forward OOS validator (re-validacao)
-+-- INSTRUCTIONS.md               # Este arquivo
++-- run_daily.py                  # Single entry point
++-- config.py                     # Parameters + 32 features (K=H1)
++-- fetch_raw_data.py             # Fetches data from 12+ sources
++-- bootstrap_from_original.py    # Hybrid dataset builder
++-- build_features.py             # Computes the 32 features
++-- generate_signal.py            # Generates the daily signal + calls risk controls
++-- backfill_signal.py            # Backfill/catch-up of missed Fridays (AUTO mode)
++-- risk_management.py            # Kill switch + PSI monitor (acc derisk OFF, informational)
++-- dashboard.py                  # Streamlit dashboard (CDI benchmark, daily risk)
++-- training.py                   # Training helpers
++-- walkforward_backtest.py       # Walk-forward OOS validator (re-validation)
++-- INSTRUCTIONS.md               # This file
 +-- data/
-|   +-- raw_data.csv              # Dados brutos das fontes
+|   +-- raw_data.csv              # Raw data from the sources
 |   +-- dataset_production.csv    # 32 features, hybrid (bootstrap)
 |   +-- cached_models.pkl         # 160 reg + 160 cls XGBoost
-|   +-- signal_history.csv        # Historico de sinais (alimenta DD/acc)
-+-- archive/                      # Backups antigos + experiments
+|   +-- signal_history.csv        # Signal history (feeds DD/acc)
++-- archive/                      # Old backups + experiments
     +-- experiments/              # overfit_test_*, deflated_sharpe, audits
 ```
 
 ---
 
-## Fontes de Dados (12+ fontes)
+## Data Sources (12+ sources)
 
-| # | Fonte | Dados | Desde |
+| # | Source | Data | Since |
 |---|-------|-------|-------|
 | 1 | Binance Spot | OHLCV BTC/USDT | 2019 |
 | 2 | Binance Futures | Futures close (basis) | 2019-09 |
 | 3 | Binance Futures | **Funding rate (V36)** | 2019-12 |
-| 4 | BQ Messari OHLCV | volume_usd (agregado) | 2019 |
+| 4 | BQ Messari OHLCV | volume_usd (aggregated) | 2019 |
 | 5 | BQ Messari Financial | miners_revenue_usd | 2019 |
 | 6 | BQ Messari Futures | open_interest, futures_trade_count | 2019 |
 | 7 | yfinance | ETH, Gold, Copper | 2019 |
@@ -214,39 +215,39 @@ scripts/production/
 | 13 | CoinMetrics | Hash rate | 2019 |
 | 14 | Blockchain.com | Miners revenue (fallback) | 2019 |
 
-**Features V36 (2022-)**: pre-historia preenchida com mediana dos primeiros 30
-dias disponiveis (median-fill).
+**V36 features (2022-)**: pre-history filled with the median of the first 30
+available days (median-fill).
 
-**Dependencias**: `FRED_API_KEY` no `.env`, `bq` CLI autenticado para BigQuery.
+**Dependencies**: `FRED_API_KEY` in `.env`, `bq` CLI authenticated for BigQuery.
 
 ---
 
-## Re-validar / Auditar (rapido)
+## Re-validate / Audit (quick)
 
 ```bash
-# Re-validar walk-forward OOS (~30min, compara H1 vs H2)
+# Re-validate walk-forward OOS (~30min, compares H1 vs H2)
 python scripts/production/walkforward_backtest.py --compare
 
-# Audit completo com daily DD (rapido, usa preds existentes)
+# Full audit with daily DD (fast, uses existing preds)
 python scripts/production/archive/experiments/final_audit_daily_dd.py
 
 # Deflated Sharpe (Bailey-Prado)
 python scripts/production/archive/experiments/deflated_sharpe.py
 
-# Smoke test do risk_management (kill switch / acc / PSI)
+# risk_management smoke test (kill switch / acc / PSI)
 python scripts/production/risk_management.py
 ```
 
 ---
 
-## Rollback pra V29 (com short)
+## Rollback to V29 (with short)
 
-Se precisar voltar pro modelo antigo (anterior a V36/E1): os backups `.pre_e1`
-**nao existem mais** no repo — use o historico git. Ache o ultimo commit antes
-do V36/E1 e restaure os 3 arquivos:
+If you need to go back to the old model (prior to V36/E1): the `.pre_e1`
+backups **no longer exist** in the repo — use git history. Find the last
+commit before V36/E1 and restore the 3 files:
 
 ```bash
-git log --oneline -- scripts/production/config.py        # achar o commit pre-V36/E1
+git log --oneline -- scripts/production/config.py        # find the pre-V36/E1 commit
 git checkout <commit> -- scripts/production/config.py \
     scripts/production/build_features.py scripts/production/fetch_raw_data.py
 python scripts/production/run_daily.py --full --retrain
@@ -254,9 +255,9 @@ python scripts/production/run_daily.py --full --retrain
 
 ---
 
-## Rebuild Completo
+## Full Rebuild
 
-Se dados corromperem:
+If data gets corrupted:
 ```bash
 rm scripts/production/data/dataset_production.csv
 python scripts/production/run_daily.py --full --retrain
@@ -266,23 +267,23 @@ python scripts/production/run_daily.py --full --retrain
 
 ## Troubleshooting
 
-| Problema | Solucao |
+| Problem | Solution |
 |----------|---------|
-| FRED vazio | Verificar `FRED_API_KEY` no `.env` |
-| BigQuery falha | `gcloud auth login` + `bq ls` |
-| bitcoin-data.com 429 (rate limit) | Esperar 30s e tentar |
-| BGeometrics vazio | Rate-limited, tentar mais tarde |
-| Model stale | Rodar com `--retrain` |
-| Dataset corrompido | `rm data/dataset_production.csv && run_daily.py --full` |
-| Features V36 missing | Conferir se `reserveRisk`, `puellMultiple`, `funding_rate_ma7` estao em `raw_data.csv` |
-| Kill switch ativo | DD <= -12%; investigar regime shift, aguardar recuperacao |
-| ACC INFO no log | Acc derisk DESABILITADO 2026-06-09 (M2) — mensagem informacional, alloc NAO muda; checar se features migraram (PSI) |
+| FRED empty | Check `FRED_API_KEY` in `.env` |
+| BigQuery fails | `gcloud auth login` + `bq ls` |
+| bitcoin-data.com 429 (rate limit) | Wait 30s and retry |
+| BGeometrics empty | Rate-limited, try again later |
+| Model stale | Run with `--retrain` |
+| Corrupted dataset | `rm data/dataset_production.csv && run_daily.py --full` |
+| V36 features missing | Check that `reserveRisk`, `puellMultiple`, `funding_rate_ma7` are in `raw_data.csv` |
+| Kill switch active | DD <= -12%; investigate regime shift, wait for recovery |
+| ACC INFO in the log | Acc derisk DISABLED 2026-06-09 (M2) — informational message, alloc does NOT change; check whether features have drifted (PSI) |
 
 ---
 
-## Historico de Versoes
+## Version History
 
-| Versao | Data | Mudanca | Sortino | DD daily |
+| Version | Date | Change | Sortino | DD daily |
 |--------|------|---------|---------|----------|
 | V22 | 2026-02 | Baseline 37 features | 4.05 | -13% |
 | V23 | 2026-03 | + K=60/30/15, sigmoid=15 | 4.70 | -10.7% |
@@ -292,10 +293,10 @@ python scripts/production/run_daily.py --full --retrain
 | E1 D7 (V36) | 2026-04-19 (PM) | + 3 on-chain (reserveRisk, funding_rate_ma7, puellMultiple) | 6.39 | -8.1% |
 | **H2** | 2026-04-20 | E1 D7 + K=100/50/20 | 5.61 (4.3y) | -4.0% (weekly) / -9.1% (daily) |
 | **H1** | **2026-04-22** | **K=60/30/15 + risk controls (kill switch, acc derisk, PSI)** | **3.53 (daily)** / 7.79 (weekly) | **-7.14% (daily)** / -2.46% (weekly) |
-| **M1/M2 (atual)** | **2026-06-09** | **sigmoid 15 -> 5, acc-derisk OFF (informacional), emergencia pos-close, reporte oficial em BRL** | **3.84 (daily, BRL)** | **-5.34% (daily, BRL)** |
+| **M1/M2 (current)** | **2026-06-09** | **sigmoid 15 -> 5, acc-derisk OFF (informational), emergency post-close, official reporting in BRL** | **3.84 (daily, BRL)** | **-5.34% (daily, BRL)** |
 
-Sortino/DD nas linhas H1/M1 reportados em **daily** (canonico, MODEL_FINAL.md);
-H1 na referencia hibrida pre-M1, M1/M2 no oficial BRL 10-seed.
-Linhas anteriores misturam daily e weekly (historico das docs por versao).
+Sortino/DD in the H1/M1 rows are reported in **daily** terms (canonical, MODEL_FINAL.md);
+H1 on the hybrid pre-M1 reference, M1/M2 on the official BRL 10-seed.
+Earlier rows mix daily and weekly (per-version historical docs).
 
-Detalhes da migracao H2 -> H1: [`../../docs/OVERFIT_TESTS_2026-04-22.md`](../../docs/OVERFIT_TESTS_2026-04-22.md).
+H2 -> H1 migration details: [`../../docs/OVERFIT_TESTS_2026-04-22.md`](../../docs/OVERFIT_TESTS_2026-04-22.md).

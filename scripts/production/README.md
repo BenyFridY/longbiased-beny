@@ -1,44 +1,44 @@
-# `scripts/production/` — Pipeline ativo
+# `scripts/production/` — Active pipeline
 
-Codigo de producao do modelo E1 D7 + H1 (no-short, com risk controls). Entry point
-unico: **`run_daily.py`**.
+Production code for the E1 D7 + H1 model (no-short, with risk controls). Single
+entry point: **`run_daily.py`**.
 
-> **Manual de operacao detalhado:** [`INSTRUCTIONS.md`](./INSTRUCTIONS.md).
-> Uso pelo operador: [`../../docs/MANUAL_USO.md`](../../docs/MANUAL_USO.md).
-> Implantacao: [`../../docs/MANUAL_IMPLANTACAO.md`](../../docs/MANUAL_IMPLANTACAO.md).
+> **Detailed operations manual:** [`INSTRUCTIONS.md`](./INSTRUCTIONS.md).
+> Operator usage: [`../../docs/USER_GUIDE.md`](../../docs/USER_GUIDE.md).
+> Deployment: [`../../docs/DEPLOYMENT_GUIDE.md`](../../docs/DEPLOYMENT_GUIDE.md).
 
-## Rodar
+## Run
 
 ```bash
-python scripts/production/run_daily.py            # sinal do dia
-python scripts/production/run_daily.py --retrain  # forca retrain (Jan/Jul)
-python scripts/production/run_daily.py --full     # rebuild completo dos dados
+python scripts/production/run_daily.py            # today's signal
+python scripts/production/run_daily.py --retrain  # force retrain (Jan/Jul)
+python scripts/production/run_daily.py --full     # full data rebuild
 ```
 
-## Modulos
+## Modules
 
-| Arquivo | Proposito |
+| File | Purpose |
 |---|---|
-| `run_daily.py` | Orquestrador: roda as 3 etapas (fetch -> bootstrap -> signal) com abort + timeout 600s |
-| `config.py` | Parametros (K, sigmoid, horizonte, bags) + lista das 32 features |
-| `fetch_raw_data.py` | Ingestao incremental de 12+ fontes -> `data/raw_data.csv` |
-| `bootstrap_from_original.py` | Monta o dataset hibrido (base congelada + dias novos + backfill V36) |
-| `build_features.py` | Calcula as 32 features |
-| `training.py` | Helpers de treino XGBoost (bagging paralelo) |
-| `generate_signal.py` | Treina/infere o ensemble, faz o sizing e aplica risk controls |
-| `risk_management.py` | Kill switch + PSI monitor (acc de-risk desabilitado 2026-06-09, informacional) |
-| `walkforward_backtest.py` | Validador walk-forward OOS (re-validacao H1 vs H2) |
-| `backfill_signal.py` | Backfill de sextas perdidas no historico de sinais (modo AUTO) |
-| `dashboard.py` | Dashboard Streamlit (somente leitura dos CSVs, nao roda o modelo) |
+| `run_daily.py` | Orchestrator: runs the 3 steps (fetch -> bootstrap -> signal) with abort + 600s timeout |
+| `config.py` | Parameters (K, sigmoid, horizon, bags) + list of the 32 features |
+| `fetch_raw_data.py` | Incremental ingestion from 12+ sources -> `data/raw_data.csv` |
+| `bootstrap_from_original.py` | Builds the hybrid dataset (frozen base + new days + V36 backfill) |
+| `build_features.py` | Computes the 32 features |
+| `training.py` | XGBoost training helpers (parallel bagging) |
+| `generate_signal.py` | Trains/infers the ensemble, does the sizing and applies risk controls |
+| `risk_management.py` | Kill switch + PSI monitor (acc de-risk disabled 2026-06-09, informational) |
+| `walkforward_backtest.py` | Walk-forward OOS validator (H1 vs H2 re-validation) |
+| `backfill_signal.py` | Backfill of missed Fridays in the signal history (AUTO mode) |
+| `dashboard.py` | Streamlit dashboard (read-only over the CSVs, does not run the model) |
 
-## Dados (`data/`)
+## Data (`data/`)
 
-| Arquivo | Conteudo |
+| File | Contents |
 |---|---|
-| `raw_data.csv` | Dados brutos das fontes |
-| `dataset_production.csv` | 32 features (dataset hibrido) |
-| `cached_models.pkl` | Ensemble treinado (160 reg + 160 cls) |
-| `signal_history.csv` | Historico de sinais (alimenta DD e acuracia rolling) |
+| `raw_data.csv` | Raw data from the sources |
+| `dataset_production.csv` | 32 features (hybrid dataset) |
+| `cached_models.pkl` | Trained ensemble (160 reg + 160 cls) |
+| `signal_history.csv` | Signal history (feeds DD and rolling accuracy) |
 
-`archive/experiments/` guarda scripts de overfit/auditoria (deflated Sharpe,
+`archive/experiments/` holds overfit/audit scripts (deflated Sharpe,
 kill-switch sim, etc.).

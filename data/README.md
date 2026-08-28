@@ -1,19 +1,19 @@
-# DATA - Fontes de Dados (insumos brutos)
+# DATA - Data Sources (raw inputs)
 
-**Ultima Atualizacao:** 2026-06-09
+**Last Updated:** 2026-06-09
 
-> **STATUS / LINHAGEM:** este diretorio guarda **CSVs de fonte bruta** e documenta o
-> pipeline **legado** (`build_dataset.py`, ~280 features, export manual da Artemis). O
-> **pipeline de PRODUCAO canonico** e outro e vive em `scripts/production/`:
+> **STATUS / LINEAGE:** this directory holds **raw source CSVs** and documents the
+> **legacy** pipeline (`build_dataset.py`, ~280 features, manual export from Artemis). The
+> canonical **PRODUCTION pipeline** is a different one and lives in `scripts/production/`:
 > `fetch_raw_data.py` -> `bootstrap_from_original.py` -> `dataset_production.csv`
-> (**32 features**, E1 D7 + H1). Veja
-> [`scripts/production/INSTRUCTIONS.md`](../scripts/production/INSTRUCTIONS.md) e
-> [`docs/ARQUITETURA_UX.md`](../docs/ARQUITETURA_UX.md). As tabelas abaixo descrevem as
-> colunas das fontes brutas e seguem uteis como referencia das fontes de dados.
+> (**32 features**, E1 D7 + H1). See
+> [`scripts/production/INSTRUCTIONS.md`](../scripts/production/INSTRUCTIONS.md) and
+> [`docs/ARCHITECTURE_UX.md`](../docs/ARCHITECTURE_UX.md). The tables below describe the
+> columns of the raw sources and remain useful as a reference for the data sources.
 
 ---
 
-## VISAO GERAL
+## OVERVIEW
 
 ```
 data/
@@ -21,47 +21,47 @@ data/
 ├── btc.csv                  # CoinMetrics - MVRV, Hash Rate, Flows
 ├── binance_data.csv         # Binance API - OHLCV, Funding, Basis
 ├── onchain_data.csv         # Blockchain.com + BGeometrics - Mempool, SOPR, NUPL
-├── fred_cache.csv           # FRED API - Macro (cache local)
-└── README.md                # Este arquivo
+├── fred_cache.csv           # FRED API - Macro (local cache)
+└── README.md                # This file
 ```
 
 ---
 
 ## 1. bitcoin_all_data.csv (Artemis)
 
-### Fonte
+### Source
 - **Provider:** Artemis Terminal (https://app.artemis.xyz)
-- **Como obter:** Export manual do dashboard Artemis
-- **Frequencia:** Diaria
+- **How to obtain:** Manual export from the Artemis dashboard
+- **Frequency:** Daily
 
-### Colunas Utilizadas (32 de 47)
-| Coluna Original | Coluna no Pipeline | Descricao |
+### Columns Used (32 of 47)
+| Original Column | Pipeline Column | Description |
 |-----------------|-------------------|-----------|
-| `asset_price_close` | `price_usd` | Preco de fechamento |
-| `asset_price_open/high/low` | `price_open/high/low` | OHLC (substituido por Binance) |
-| `asset_price_volume` | `volume_usd` | Volume em USD |
-| `asset_sharpe-ratio_*` | `sharpe_1y/3y/30d/90d_artemis` | Sharpe Ratios pre-calculados |
-| `asset_volatility_*` | `volatility_1y/3y_artemis` | Volatilidade pre-calculada |
+| `asset_price_close` | `price_usd` | Closing price |
+| `asset_price_open/high/low` | `price_open/high/low` | OHLC (replaced by Binance) |
+| `asset_price_volume` | `volume_usd` | Volume in USD |
+| `asset_sharpe-ratio_*` | `sharpe_1y/3y/30d/90d_artemis` | Pre-computed Sharpe Ratios |
+| `asset_volatility_*` | `volatility_1y/3y_artemis` | Pre-computed volatility |
 | `asset_futures-funding-rate_*` | `funding_rate`, `funding_rate_volume` | Funding rate |
 | `asset_futures-open-interest_*` | `open_interest` | Open Interest |
-| `asset_futures-volume_*` | `futures_volume`, `futures_buy/sell_volume` | Volume futuros |
+| `asset_futures-volume_*` | `futures_volume`, `futures_buy/sell_volume` | Futures volume |
 | `asset_marketcap_*` | `btc_dominance`, `fdv` | Market Cap, Dominance |
-| `network_activity_*` | `active_addresses_24h` | Addresses ativos |
+| `network_activity_*` | `active_addresses_24h` | Active addresses |
 | `network_ecosystem_*` | `core_commits`, `active_developers`, `ecosystem_commits` | Dev Activity |
-| `network_financial_*` | `fees_7d_avg`, `fee_median_usd`, `fees_total_24h`, `network_revenue_24h`, `network_expenses_24h`, `block_rewards_24h` | Fees e Revenue |
+| `network_financial_*` | `fees_7d_avg`, `fee_median_usd`, `fees_total_24h`, `network_revenue_24h`, `network_expenses_24h`, `block_rewards_24h` | Fees and Revenue |
 
-### Como Atualizar
-1. Acesse https://app.artemis.xyz
-2. Va para Bitcoin > All Metrics
-3. Export CSV com todas as metricas
-4. Salve como `bitcoin_all_data.csv` (pode ter timestamp no nome)
+### How to Update
+1. Go to https://app.artemis.xyz
+2. Go to Bitcoin > All Metrics
+3. Export a CSV with all metrics
+4. Save as `bitcoin_all_data.csv` (the name may include a timestamp)
 
-### Tratamento no Pipeline
+### Pipeline Handling
 ```python
-# build_dataset.py faz o seguinte:
+# build_dataset.py does the following:
 artemis_cols = {
     'asset_price_close': 'price_usd',
-    'asset_price_open': 'price_open',  # Substituido por Binance
+    'asset_price_open': 'price_open',  # Replaced by Binance
     ...
 }
 ```
@@ -70,37 +70,37 @@ artemis_cols = {
 
 ## 2. btc.csv (CoinMetrics)
 
-### Fonte
+### Source
 - **Provider:** CoinMetrics Community API
-- **Como obter:** Download do site ou API
+- **How to obtain:** Download from the site or via API
 - **URL:** https://coinmetrics.io/community-network-data/
 
-### Colunas Principais
-| Coluna Original | Coluna no Pipeline | Descricao |
+### Main Columns
+| Original Column | Pipeline Column | Description |
 |-----------------|-------------------|-----------|
-| `time` | `date` | Data |
+| `time` | `date` | Date |
 | `CapMVRVCur` | `mvrv_ratio` | MVRV Ratio (Market Value / Realized Value) |
-| `CapMrktCurUSD` | `market_cap` | Market Cap em USD |
-| `HashRate` | `hash_rate` | Taxa de hash da rede |
-| `AdrActCnt` | `active_addresses` | Enderecos ativos |
-| `AdrBalCnt` | `addresses_with_balance` | Enderecos com saldo |
-| `BlkCnt` | `block_count` | Blocos minerados |
-| `IssTotNtv` | `btc_issued_daily` | BTC emitidos no dia |
-| `IssTotUSD` | `issuance_usd` | Valor emitido em USD |
-| `TxCnt` | `tx_count` | Numero de transacoes |
-| `TxTfrCnt` | `transfer_count` | Numero de transferencias |
-| `FeeTotNtv` | `fees_btc` | Fees pagas em BTC |
-| `FlowInExNtv` | `exchange_inflow_btc` | BTC entrando em exchanges |
-| `FlowOutExNtv` | `exchange_outflow_btc` | BTC saindo de exchanges |
-| `SplyExNtv` | `supply_on_exchanges` | Supply em exchanges |
-| `SplyCur` | `circulating_supply` | Supply circulante |
+| `CapMrktCurUSD` | `market_cap` | Market Cap in USD |
+| `HashRate` | `hash_rate` | Network hash rate |
+| `AdrActCnt` | `active_addresses` | Active addresses |
+| `AdrBalCnt` | `addresses_with_balance` | Addresses with balance |
+| `BlkCnt` | `block_count` | Blocks mined |
+| `IssTotNtv` | `btc_issued_daily` | BTC issued on the day |
+| `IssTotUSD` | `issuance_usd` | Issuance value in USD |
+| `TxCnt` | `tx_count` | Number of transactions |
+| `TxTfrCnt` | `transfer_count` | Number of transfers |
+| `FeeTotNtv` | `fees_btc` | Fees paid in BTC |
+| `FlowInExNtv` | `exchange_inflow_btc` | BTC flowing into exchanges |
+| `FlowOutExNtv` | `exchange_outflow_btc` | BTC flowing out of exchanges |
+| `SplyExNtv` | `supply_on_exchanges` | Supply on exchanges |
+| `SplyCur` | `circulating_supply` | Circulating supply |
 
-### Como Atualizar
-1. Va para https://coinmetrics.io/community-network-data/
-2. Download o CSV de Bitcoin
-3. Salve como `btc.csv`
+### How to Update
+1. Go to https://coinmetrics.io/community-network-data/
+2. Download the Bitcoin CSV
+3. Save as `btc.csv`
 
-**OU via API:**
+**OR via API:**
 ```python
 import requests
 url = "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics"
@@ -116,123 +116,123 @@ response = requests.get(url, params=params)
 
 ## 3. binance_data.csv (Binance API)
 
-### Fonte
-- **Provider:** Binance REST API (gratuita)
-- **Como obter:** Rodar `scripts/data/fetch_binance_data.py`
-- **Frequencia:** Diaria
+### Source
+- **Provider:** Binance REST API (free)
+- **How to obtain:** Run `scripts/data/fetch_binance_data.py`
+- **Frequency:** Daily
 
-### Colunas Principais
+### Main Columns
 
 #### OHLCV Spot
-| Coluna | Descricao |
+| Column | Description |
 |--------|-----------|
-| `spot_open` | Preco de abertura |
-| `spot_high` | Preco maximo do dia |
-| `spot_low` | Preco minimo do dia |
-| `spot_close` | Preco de fechamento |
-| `spot_volume_btc` | Volume em BTC |
-| `spot_volume_usd` | Volume em USD |
-| `spot_trade_count` | Numero de trades |
-| `spot_taker_buy_btc` | Volume comprador (taker) |
-| `spot_taker_buy_ratio` | % volume de compra |
+| `spot_open` | Opening price |
+| `spot_high` | Daily high price |
+| `spot_low` | Daily low price |
+| `spot_close` | Closing price |
+| `spot_volume_btc` | Volume in BTC |
+| `spot_volume_usd` | Volume in USD |
+| `spot_trade_count` | Number of trades |
+| `spot_taker_buy_btc` | Taker buy volume |
+| `spot_taker_buy_ratio` | % buy volume |
 
 #### Futures
-| Coluna | Descricao |
+| Column | Description |
 |--------|-----------|
-| `futures_open/high/low/close` | OHLC futuros perpetuos |
-| `futures_volume_btc/usd` | Volume futuros |
-| `basis_pct` | Premium futuros vs spot (%) |
-| `basis_annualized` | Basis anualizado |
-| `binance_funding_daily` | Soma funding rates do dia |
+| `futures_open/high/low/close` | Perpetual futures OHLC |
+| `futures_volume_btc/usd` | Futures volume |
+| `basis_pct` | Futures premium vs spot (%) |
+| `basis_annualized` | Annualized basis |
+| `binance_funding_daily` | Sum of the day's funding rates |
 
-#### Derivadas
-| Coluna | Descricao |
+#### Derived
+| Column | Description |
 |--------|-----------|
 | `true_range` | True Range (ATR base) |
-| `atr_14` | Average True Range 14 dias |
-| `atr_pct` | ATR como % do preco |
-| `gap_pct` | Gap abertura vs fechamento anterior |
-| `candle_body_ratio` | Tamanho do corpo vs range |
-| `has_futures_data` | Flag: tem dados futuros (0/1) |
-| `has_funding_data` | Flag: tem funding (0/1) |
+| `atr_14` | 14-day Average True Range |
+| `atr_pct` | ATR as % of price |
+| `gap_pct` | Gap between open and previous close |
+| `candle_body_ratio` | Body size vs range |
+| `has_futures_data` | Flag: has futures data (0/1) |
+| `has_funding_data` | Flag: has funding data (0/1) |
 
-### Como Atualizar
+### How to Update
 ```bash
-cd C:\Users\voce\Documents\longbiased
+cd C:\Users\you\Documents\longbiased
 python scripts/data/fetch_binance_data.py
 ```
 
-O script:
-1. Busca dados spot BTCUSDT desde 2017
-2. Busca dados futuros BTCUSDT desde 2019
-3. Busca funding rates desde 2020
-4. Calcula features derivadas (ATR, candle patterns, basis)
-5. Remove features com historico < 365 dias
-6. Salva em `data/binance_data.csv`
+The script:
+1. Fetches BTCUSDT spot data since 2017
+2. Fetches BTCUSDT futures data since 2019
+3. Fetches funding rates since 2020
+4. Computes derived features (ATR, candle patterns, basis)
+5. Removes features with history < 365 days
+6. Saves to `data/binance_data.csv`
 
-### Endpoints Utilizados
+### Endpoints Used
 ```
 GET /api/v3/klines           # Spot OHLCV
 GET /fapi/v1/klines          # Futures OHLCV
 GET /fapi/v1/fundingRate     # Funding rates
 ```
 
-### Limitacoes
-- L/S Ratios: So tem ~30 dias de historico (removidos automaticamente)
-- Open Interest historico: Limitado (removido automaticamente)
+### Limitations
+- L/S Ratios: Only ~30 days of history (removed automatically)
+- Historical Open Interest: Limited (removed automatically)
 
 ---
 
 ## 4. onchain_data.csv (Blockchain.com + BGeometrics)
 
-### Fonte
-- **Blockchain.com API:** Gratuita, sem rate limit
-- **BGeometrics API:** Gratuita, rate limited (~10 req/hora)
-- **Como obter:** Rodar `scripts/data/fetch_onchain_data.py`
+### Source
+- **Blockchain.com API:** Free, no rate limit
+- **BGeometrics API:** Free, rate limited (~10 req/hour)
+- **How to obtain:** Run `scripts/data/fetch_onchain_data.py`
 
-### Colunas
-| Coluna | Fonte | Descricao |
+### Columns
+| Column | Source | Description |
 |--------|-------|-----------|
-| `mempool_tx_count` | Blockchain.com | Transacoes no mempool |
-| `mempool_size_bytes` | Blockchain.com | Tamanho do mempool |
-| `miners_revenue_usd` | Blockchain.com | Receita dos mineradores |
-| `cost_per_tx_usd` | Blockchain.com | Custo por transacao |
-| `total_fees_usd` | Blockchain.com | Total de fees |
-| `n_transactions` | Blockchain.com | Numero de transacoes |
+| `mempool_tx_count` | Blockchain.com | Transactions in the mempool |
+| `mempool_size_bytes` | Blockchain.com | Mempool size |
+| `miners_revenue_usd` | Blockchain.com | Miners' revenue |
+| `cost_per_tx_usd` | Blockchain.com | Cost per transaction |
+| `total_fees_usd` | Blockchain.com | Total fees |
+| `n_transactions` | Blockchain.com | Number of transactions |
 | `sopr` | BGeometrics | Spent Output Profit Ratio |
 | `nupl` | BGeometrics | Net Unrealized Profit/Loss |
 | `sth_sopr` | BGeometrics | Short-Term Holder SOPR |
-| `realized_price` | BGeometrics | Preco medio de compra |
+| `realized_price` | BGeometrics | Average purchase price |
 
-### Como Atualizar
+### How to Update
 ```bash
-# Buscar todos (pode dar rate limit no BGeometrics)
+# Fetch everything (may hit the BGeometrics rate limit)
 python scripts/data/fetch_onchain_data.py
 
-# Apenas Blockchain.com (sempre funciona)
+# Blockchain.com only (always works)
 python scripts/data/fetch_onchain_data.py --skip-bgeometrics --skip-google
 
-# Apenas BGeometrics (esperar 1h se rate limited)
+# BGeometrics only (wait 1h if rate limited)
 python scripts/data/fetch_onchain_data.py --only-bgeometrics
 ```
 
-### Por que essas metricas importam
-- **SOPR < 1:** Holders vendendo com prejuizo (capitulacao = sinal de compra)
-- **NUPL < 0:** Mercado em prejuizo nao realizado (fundo)
-- **NUPL > 0.75:** Euforia (topo)
-- **Mempool alto:** Rede congestionada (demanda alta)
+### Why these metrics matter
+- **SOPR < 1:** Holders selling at a loss (capitulation = buy signal)
+- **NUPL < 0:** Market in unrealized loss (bottom)
+- **NUPL > 0.75:** Euphoria (top)
+- **High mempool:** Congested network (high demand)
 
 ---
 
 ## 5. fred_cache.csv (FRED API)
 
-### Fonte
+### Source
 - **Provider:** Federal Reserve Economic Data (FRED)
-- **Como obter:** Automatico via `fredapi` (requer API key)
-- **Frequencia:** Diaria/Semanal
+- **How to obtain:** Automatic via `fredapi` (requires an API key)
+- **Frequency:** Daily/Weekly
 
-### Colunas
-| Serie FRED | Coluna no Pipeline | Descricao |
+### Columns
+| FRED Series | Pipeline Column | Description |
 |------------|-------------------|-----------|
 | `T10Y2Y` | `yield_curve_2s10s` | Yield Curve (10Y - 2Y) |
 | `BAMLH0A0HYM2` | `high_yield_spread` | High Yield Spread |
@@ -240,52 +240,52 @@ python scripts/data/fetch_onchain_data.py --only-bgeometrics
 | `WALCL` | `fed_balance_sheet` | Fed Balance Sheet |
 | `WM2NS` | `m2_supply` | M2 Money Supply |
 
-### Como Obter API Key
-1. Cadastre-se em https://fred.stlouisfed.org/
-2. Va para My Account > API Keys
-3. Crie uma nova API key
-4. Adicione ao `.env`:
+### How to Get an API Key
+1. Sign up at https://fred.stlouisfed.org/
+2. Go to My Account > API Keys
+3. Create a new API key
+4. Add it to `.env`:
 ```
-FRED_API_KEY=sua_api_key_aqui
+FRED_API_KEY=your_api_key_here
 ```
 
-### Como Atualizar
-O pipeline atualiza automaticamente via API.
-Se falhar, usa o cache local (`fred_cache.csv`).
+### How to Update
+The pipeline updates automatically via the API.
+If it fails, it falls back to the local cache (`fred_cache.csv`).
 
 ---
 
-## 5. Dados Obtidos Automaticamente pelo Pipeline
+## 5. Data Fetched Automatically by the Pipeline
 
-Alem dos CSVs, o pipeline busca dados de APIs automaticamente:
+Besides the CSVs, the pipeline fetches data from APIs automatically:
 
-### yfinance (Gratuito)
-| Ticker | Coluna | Descricao |
+### yfinance (Free)
+| Ticker | Column | Description |
 |--------|--------|-----------|
-| `^VIX` | `vix` | Indice de Volatilidade |
+| `^VIX` | `vix` | Volatility Index |
 | `^GSPC` | `sp500` | S&P 500 |
-| `GC=F` | `gold` | Ouro |
-| `CL=F` | `oil` | Petroleo |
-| `HG=F` | `copper` | Cobre |
+| `GC=F` | `gold` | Gold |
+| `CL=F` | `oil` | Oil |
+| `HG=F` | `copper` | Copper |
 | `DX-Y.NYB` | `dxy` | Dollar Index |
 | `^TNX` | `us10y` | Treasury 10Y |
 | `ETH-USD` | `eth` | Ethereum |
 
-### Fear & Greed Index (Gratuito)
+### Fear & Greed Index (Free)
 ```
 API: https://api.alternative.me/fng/?limit=0
-Coluna: fear_greed (0-100)
+Column: fear_greed (0-100)
 ```
 
-### DefiLlama Stablecoins (Gratuito)
+### DefiLlama Stablecoins (Free)
 ```
 API: https://stablecoins.llama.fi/stablecoincharts/all
-Coluna: stablecoin_supply
+Column: stablecoin_supply
 ```
 
 ---
 
-## FLUXO DO PIPELINE
+## PIPELINE FLOW
 
 ```
 ┌─────────────────┐
@@ -305,96 +305,96 @@ Coluna: stablecoin_supply
                       │    └───────────────┘
 ┌─────────────────┐   │            │
 │  fred_cache.csv │ ──┤            v
-│     (FRED)      │   │    Features extras:
+│     (FRED)      │   │    Extra features:
 └─────────────────┘   │    - Stock-to-Flow
                       │    - Puell Multiple
 ┌─────────────────┐   │    - Difficulty Ribbon
 │   yfinance API  │ ──┤    - Stablecoins
-│  (automatico)   │   │
+│   (automatic)   │   │
 └─────────────────┘   │
                       │
 ┌─────────────────┐   │
 │Fear & Greed API │ ──┘
-│  (automatico)   │
+│   (automatic)   │
 └─────────────────┘
 ```
 
 ---
 
-## COMO RODAR O PIPELINE
+## HOW TO RUN THE PIPELINE
 
-### Pre-requisitos
+### Prerequisites
 ```bash
 pip install pandas numpy yfinance fredapi requests python-dotenv
 ```
 
-### Configurar .env
+### Configure .env
 ```
-FRED_API_KEY=sua_api_key_aqui
+FRED_API_KEY=your_api_key_here
 ```
 
-### Atualizar Binance Data (opcional, ja incluido)
+### Update Binance Data (optional, already included)
 ```bash
 python scripts/data/fetch_binance_data.py
 ```
 
-### Rodar Pipeline Completo
+### Run the Full Pipeline
 ```bash
 python scripts/data/build_dataset.py
 ```
 
 ### Output
-- `outputs/dataset.csv` - Dataset final pronto para ML
+- `outputs/dataset.csv` - Final dataset ready for ML
 
 ---
 
-## BOAS PRATICAS
+## BEST PRACTICES
 
-### 1. Nao usar dados futuros (Data Leakage)
-O pipeline foi corrigido para evitar data leakage:
-- Rolling statistics usam `center=False` (so dados passados)
-- Outlier treatment usa rolling mean/std (nao global)
-- Imputation usa rolling median (nao global)
+### 1. Do not use future data (Data Leakage)
+The pipeline was fixed to avoid data leakage:
+- Rolling statistics use `center=False` (past data only)
+- Outlier treatment uses rolling mean/std (not global)
+- Imputation uses rolling median (not global)
 
-### 2. Verificar qualidade antes de treinar
+### 2. Check quality before training
 ```python
 import pandas as pd
 df = pd.read_csv('outputs/dataset.csv')
 
-# Checar nulls
-print(df.isnull().sum().sum())  # Deve ser 0
+# Check nulls
+print(df.isnull().sum().sum())  # Must be 0
 
-# Checar range de datas
+# Check date range
 print(df['date'].min(), df['date'].max())
 
-# Checar target
+# Check target
 print(df['target_direction_1d'].value_counts(normalize=True))
 ```
 
-### 3. Atualizar dados regularmente
-- **Artemis:** Download manual (mensal)
-- **CoinMetrics:** Download manual ou API (mensal)
-- **Binance:** Rodar script (automatico)
-- **FRED:** Automatico via API
-- **yfinance:** Automatico via API
+### 3. Update data regularly
+- **Artemis:** Manual download (monthly)
+- **CoinMetrics:** Manual download or API (monthly)
+- **Binance:** Run the script (automatic)
+- **FRED:** Automatic via API
+- **yfinance:** Automatic via API
 
 ---
 
 ## TROUBLESHOOTING
 
-### Erro: "No Artemis data file found"
-- Verifique se `bitcoin_all_data*.csv` existe em `data/`
-- O arquivo pode ter timestamp no nome (ex: `bitcoin_all_data_20251204.csv`)
+### Error: "No Artemis data file found"
+- Check that `bitcoin_all_data*.csv` exists in `data/`
+- The file name may include a timestamp (e.g., `bitcoin_all_data_20251204.csv`)
 
-### Erro: "CoinMetrics file not found"
-- Baixe o CSV de https://coinmetrics.io/community-network-data/
-- Salve como `btc.csv`
+### Error: "CoinMetrics file not found"
+- Download the CSV from https://coinmetrics.io/community-network-data/
+- Save as `btc.csv`
 
-### Erro: "FRED API error"
-- Verifique se `FRED_API_KEY` esta no `.env`
-- Se falhar, o pipeline usa `fred_cache.csv`
+### Error: "FRED API error"
+- Check that `FRED_API_KEY` is set in `.env`
+- If it fails, the pipeline uses `fred_cache.csv`
 
-### Dados de Binance desatualizados
+### Outdated Binance data
 ```bash
 python scripts/data/fetch_binance_data.py
 ```
@@ -404,22 +404,22 @@ python scripts/data/fetch_binance_data.py
 ## CHANGELOG
 
 ### 2026-01-26 (v2)
-- Adicionado SOPR, NUPL, STH-SOPR, Realized Price (BGeometrics API)
-- Adicionado mempool, miners revenue (Blockchain.com API)
-- Adicionado 8 colunas extras do Artemis (sharpe 30d/90d, fees, revenue, etc.)
-- Dataset final: 256 features, 2530 rows, 0 nulls
+- Added SOPR, NUPL, STH-SOPR, Realized Price (BGeometrics API)
+- Added mempool, miners revenue (Blockchain.com API)
+- Added 8 extra Artemis columns (sharpe 30d/90d, fees, revenue, etc.)
+- Final dataset: 256 features, 2530 rows, 0 nulls
 
 ### 2026-01-26 (v1)
-- Corrigido `center=True` -> `center=False` no regime (evita data leakage)
-- Corrigido outlier treatment para usar rolling stats
-- Corrigido imputation para usar rolling median
-- Criada documentacao completa
+- Fixed `center=True` -> `center=False` in the regime (avoids data leakage)
+- Fixed outlier treatment to use rolling stats
+- Fixed imputation to use rolling median
+- Created full documentation
 
 ### 2026-01-23
-- Adicionado Binance como fonte primaria de OHLC
-- Removidos dados antes de Dez 2018
-- Renomeado `bitcoin_all_data_*.csv` para aceitar nome simples
+- Added Binance as the primary OHLC source
+- Removed data prior to Dec 2018
+- Renamed `bitcoin_all_data_*.csv` to accept a simple name
 
 ### 2026-01-20
-- Pipeline inicial criado
-- 186 features no dataset final
+- Initial pipeline created
+- 186 features in the final dataset

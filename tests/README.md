@@ -1,35 +1,35 @@
-# `tests/` — Suite de testes
+# `tests/` — Test suite
 
-Suite que protege a integridade do pipeline de producao (**133 testes**). Cobre
-ausencia de look-ahead, determinismo, paridade treino/serving, risk controls,
-consistencia de config e logica do sinal.
+Suite that protects the integrity of the production pipeline (**133 tests**). Covers
+absence of look-ahead, determinism, train/serving parity, risk controls,
+config consistency, and signal logic.
 
-## Como rodar
+## How to run
 
 ```bash
-pytest -q                          # suite completa
-pytest tests/test_lookahead.py     # so o property-test de look-ahead
-pytest --cov=scripts --cov=src     # com cobertura
+pytest -q                          # full suite
+pytest tests/test_lookahead.py     # just the look-ahead property-test
+pytest --cov=scripts --cov=src     # with coverage
 ```
 
-`conftest.py` coloca a raiz do repo **e** `scripts/production/` no `sys.path`, para
-os testes importarem tanto `scripts.production.*` quanto os modulos `config`/
-`generate_signal` usados pelo `walkforward_backtest.py`.
+`conftest.py` puts the repo root **and** `scripts/production/` on `sys.path`, so the
+tests can import both `scripts.production.*` and the `config`/
+`generate_signal` modules used by `walkforward_backtest.py`.
 
-## Arquivos
+## Files
 
-| Arquivo | O que valida |
+| File | What it validates |
 |---|---|
-| `test_lookahead.py` | **Property-test**: perturba a ultima linha dos dados brutos e prova que **nenhuma feature passada muda** — garante pipeline estritamente backward-looking (anti-leakage) |
-| `test_signal_logic.py` | Logica do sinal: sizing, regime, confidence scaling, clip 0-100%, regra de rebalance |
-| `test_risk_management.py` | Risk controls: kill switch (DD <= -12%), acc de-risk (12w < 48%; regra desabilitada 2026-06-09, testada como OFF), PSI monitor |
-| `test_config_consistency.py` | Consistencia da config (features, parametros, invariantes) |
-| `test_determinism.py` | Determinismo do treino/inferencia (mesma seed -> mesmo resultado) |
-| `test_train_serve.py` | Paridade treino vs serving (features identicas nos dois caminhos) |
-| `test_cdi_rates.py` | Taxa CDI (`src/features/macro/cdi_rates.py`): BCB API + fallback COPOM |
+| `test_lookahead.py` | **Property-test**: perturbs the last row of the raw data and proves that **no past feature changes** — guarantees a strictly backward-looking pipeline (anti-leakage) |
+| `test_signal_logic.py` | Signal logic: sizing, regime, confidence scaling, 0-100% clip, rebalance rule |
+| `test_risk_management.py` | Risk controls: kill switch (DD <= -12%), acc de-risk (12w < 48%; rule disabled 2026-06-09, tested as OFF), PSI monitor |
+| `test_config_consistency.py` | Config consistency (features, parameters, invariants) |
+| `test_determinism.py` | Training/inference determinism (same seed -> same result) |
+| `test_train_serve.py` | Train vs serving parity (identical features on both paths) |
+| `test_cdi_rates.py` | CDI rate (CDI: Brazil's interbank rate, the local risk-free benchmark) (`src/features/macro/cdi_rates.py`): BCB API + COPOM fallback |
 
-## Criterio de aceite
+## Acceptance criteria
 
-Suite **verde** e pre-requisito de qualquer PR e de implantacao (ver
-[`docs/ARQUITETURA_UX.md`](../docs/ARQUITETURA_UX.md) AC-5/AC-6 e
-[`docs/MANUAL_EVOLUCAO.md`](../docs/MANUAL_EVOLUCAO.md) sec 4).
+A **green** suite is a prerequisite for any PR and for deployment (see
+[`docs/ARCHITECTURE_UX.md`](../docs/ARCHITECTURE_UX.md) AC-5/AC-6 and
+[`docs/DEVELOPMENT_GUIDE.md`](../docs/DEVELOPMENT_GUIDE.md) sec 4).
